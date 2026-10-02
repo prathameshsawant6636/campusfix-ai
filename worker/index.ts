@@ -1,4 +1,5 @@
 const MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
+
 const CATEGORIES = [
   "wifi",
   "id_card",
@@ -10,6 +11,7 @@ const CATEGORIES = [
   "other",
 ];
 const PRIORITIES = ["low", "medium", "high", "urgent"];
+const STATUSES = ["open", "in_progress", "resolved"];
 
 async function classifyTicket(env: Env, title: string, description: string) {
   const fallback = { category: "other", priority: "medium" };
@@ -36,7 +38,6 @@ async function classifyTicket(env: Env, title: string, description: string) {
       typeof result.response === "string"
         ? result.response
         : JSON.stringify(result.response);
-    console.log("AI raw output:", text);
     const match = text.match(/\{[\s\S]*\}/);
     if (!match) return fallback;
 
@@ -59,11 +60,7 @@ export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
 
-    // Sirf testing ke liye, baad mein hata denge
-
-
-
-    // Naya ticket banana
+    // Create a new ticket
     if (url.pathname === "/api/tickets" && request.method === "POST") {
       const body = (await request.json()) as {
         title?: string;
@@ -93,12 +90,37 @@ export default {
       return Response.json({ id, category, priority }, { status: 201 });
     }
 
-    // Saare tickets dekhna
+    // List all tickets
     if (url.pathname === "/api/tickets" && request.method === "GET") {
       const { results } = await env.DB.prepare(
         "SELECT * FROM tickets ORDER BY created_at DESC",
       ).all();
       return Response.json(results);
+    }
+
+    // Update ticket status
+    const match = url.pathname.match(/^\/api\/tickets\/([^/]+)$/);
+    if (match && request.method === "PATCH") {
+      const id = match[1];
+      const body = (await request.json()) as { status?: string };
+
+      if (!body.status || !STATUSES.includes(body.status)) {
+        return Response.json(
+          { error: `status must be one of: ${STATUSES.join(", ")}` },
+          { status: 400 },
+        );
+      }
+
+      const result = await env.DB.prepare(
+        "UPDATE tickets SET status = ? WHERE id = ?",
+      )
+        .bind(body.status, id)
+        .run();
+
+      if (result.meta.changes === 0) {
+        return Response.json({ error: "Ticket not found" }, { status: 404 });
+      }
+      return Response.json({ id, status: body.status });
     }
 
     return new Response("Not found", { status: 404 });

@@ -15,6 +15,7 @@ function App() {
   const [description, setDescription] = useState("");
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [message, setMessage] = useState("");
+  const [loading, setLoading] = useState(false);
 
   async function loadTickets() {
     const res = await fetch("/api/tickets");
@@ -28,46 +29,57 @@ function App() {
 
   async function handleSubmit() {
     if (!title || !description) {
-      setMessage("Title aur description dono bharo");
+      setMessage("Please fill in both title and description.");
       return;
     }
-    const res = await fetch("/api/tickets", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title, description }),
-    });
-    if (res.ok) {
-      setTitle("");
-      setDescription("");
-      setMessage("Ticket ban gaya!");
-      loadTickets();
-    } else {
-      setMessage("Kuch galat hua");
+    setLoading(true);
+    setMessage("Submitting and classifying with AI...");
+    try {
+      const res = await fetch("/api/tickets", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title, description }),
+      });
+      if (res.ok) {
+        setTitle("");
+        setDescription("");
+        setMessage("Ticket created successfully!");
+        loadTickets();
+      } else {
+        setMessage("Something went wrong. Please try again.");
+      }
+    } catch {
+      setMessage("Network error. Please try again.");
+    } finally {
+      setLoading(false);
     }
   }
 
   return (
     <div style={{ maxWidth: 600, margin: "40px auto", padding: 16, textAlign: "left" }}>
       <h1>CampusFix AI</h1>
+      <p>AI-powered student support and issue resolution platform</p>
 
-      <h2>Naya Ticket</h2>
+      <h2>New Ticket</h2>
       <input
-        placeholder="Title (jaise: Wi-Fi issue)"
+        placeholder="Title (e.g. Wi-Fi not working)"
         value={title}
         onChange={(e) => setTitle(e.target.value)}
         style={{ width: "100%", padding: 8, marginBottom: 8 }}
       />
       <textarea
-        placeholder="Problem likho..."
+        placeholder="Describe your problem..."
         value={description}
         onChange={(e) => setDescription(e.target.value)}
         rows={4}
         style={{ width: "100%", padding: 8, marginBottom: 8 }}
       />
-      <button onClick={handleSubmit}>Submit</button>
+      <button onClick={handleSubmit} disabled={loading}>
+        {loading ? "Submitting..." : "Submit"}
+      </button>
       <p>{message}</p>
 
-      <h2>Saare Tickets ({tickets.length})</h2>
+      <h2>All Tickets ({tickets.length})</h2>
       {tickets.map((t) => (
         <div
           key={t.id}

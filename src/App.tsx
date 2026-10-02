@@ -76,7 +76,7 @@ function App() {
           <strong>{t.title}</strong>
           <p>{t.description}</p>
           <small>
-            Status: {t.status} | Priority: {t.priority}
+            Status: {t.status} | Priority: {t.priority} | Category: {t.category ?? "-"}
           </small>
         </div>
       ))}

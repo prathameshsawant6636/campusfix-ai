@@ -4,6 +4,8 @@ An AI-powered student support and issue resolution platform for colleges. Studen
 
 **Live demo:** https://campusfix-ai.prathameshsawant.workers.dev
 
+![CampusFix AI animated flow](docs/flow.svg)
+
 ## Features
 
 - **AI ticket classification:** every ticket gets a category (wifi, exam, fees, library, ID card, certificate, technical, other) and a priority (low, medium, high, urgent) using Llama 3.3 70B on Cloudflare Workers AI.
@@ -12,6 +14,7 @@ An AI-powered student support and issue resolution platform for colleges. Studen
 - **Status tracking:** move tickets through Open, In progress and Resolved.
 - **Comments:** a timeline of updates on every ticket.
 - **Filter by status:** quickly see what is open or in progress.
+- **Dashboard:** ticket counts with category and priority charts.
 
 ## Tech stack
 
@@ -54,11 +57,11 @@ npm run deploy
 
 ## Roadmap
 
-- [ ] Image upload for tickets (Cloudflare R2)
-- [ ] Duplicate ticket detection with embeddings
+- [x] Admin dashboard with charts
 - [ ] Student and admin login with roles
+- [ ] Duplicate ticket detection with embeddings
 - [ ] Email notifications on status change
-- [ ] Admin dashboard with charts
+- [ ] Image upload for tickets (Cloudflare R2)
 
 ## Author
 

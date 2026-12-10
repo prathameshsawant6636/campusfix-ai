@@ -156,6 +156,75 @@ function TicketCard({ ticket, onChanged }: { ticket: Ticket; onChanged: () => vo
   );
 }
 
+function Bars({ title, rows, total }: { title: string; rows: [string, number][]; total: number }) {
+  return (
+    <div style={{ flex: 1, minWidth: 220 }}>
+      <h3 style={{ marginBottom: 8 }}>{title}</h3>
+      {rows.map(([name, n]) => (
+        <div key={name} style={{ marginBottom: 6 }}>
+          <div style={{ fontSize: 14 }}>
+            {name} ({n})
+          </div>
+          <div style={{ background: "#333", borderRadius: 4, height: 10 }}>
+            <div
+              style={{
+                width: `${(n / total) * 100}%`,
+                background: "#4f8cff",
+                height: 10,
+                borderRadius: 4,
+              }}
+            />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Stats({ tickets }: { tickets: Ticket[] }) {
+  if (tickets.length === 0) return null;
+
+  const count = (key: "status" | "category" | "priority") => {
+    const map: Record<string, number> = {};
+    tickets.forEach((t) => {
+      const k = t[key] || "none";
+      map[k] = (map[k] ?? 0) + 1;
+    });
+    return Object.entries(map).sort((a, b) => b[1] - a[1]);
+  };
+
+  const byStatus = Object.fromEntries(count("status"));
+  const urgent = tickets.filter((t) => t.priority === "urgent").length;
+  const cards = [
+    { label: "Total", value: tickets.length },
+    { label: "Open", value: byStatus.open ?? 0 },
+    { label: "In progress", value: byStatus.in_progress ?? 0 },
+    { label: "Resolved", value: byStatus.resolved ?? 0 },
+    { label: "Urgent", value: urgent },
+  ];
+
+  return (
+    <div style={{ ...box, marginTop: 24 }}>
+      <h2 style={{ marginTop: 0 }}>Dashboard</h2>
+      <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginBottom: 16 }}>
+        {cards.map((c) => (
+          <div
+            key={c.label}
+            style={{ border: "1px solid #555", borderRadius: 8, padding: "8px 16px", minWidth: 90 }}
+          >
+            <div style={{ fontSize: 28, fontWeight: 700 }}>{c.value}</div>
+            <div style={{ opacity: 0.7, fontSize: 14 }}>{c.label}</div>
+          </div>
+        ))}
+      </div>
+      <div style={{ display: "flex", gap: 24, flexWrap: "wrap" }}>
+        <Bars title="By category" rows={count("category")} total={tickets.length} />
+        <Bars title="By priority" rows={count("priority")} total={tickets.length} />
+      </div>
+    </div>
+  );
+}
+
 export default function App() {
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [title, setTitle] = useState("");
@@ -226,6 +295,8 @@ export default function App() {
         {loading ? "Submitting..." : "Submit"}
       </button>
       {notice && <p>{notice}</p>}
+
+      <Stats tickets={tickets} />
 
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 24 }}>
         <h2>All tickets ({shown.length})</h2>

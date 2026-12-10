@@ -1,75 +1,65 @@
-# React + TypeScript + Vite
+# CampusFix AI
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+An AI-powered student support and issue resolution platform for colleges. Students raise a ticket in plain language, and AI automatically sorts it by category and priority so the right team can act quickly.
 
-Currently, two official plugins are available:
+**Live demo:** https://campusfix-ai.prathameshsawant.workers.dev
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Features
 
-## React Compiler
+- **AI ticket classification:** every ticket gets a category (wifi, exam, fees, library, ID card, certificate, technical, other) and a priority (low, medium, high, urgent) using Llama 3.3 70B on Cloudflare Workers AI.
+- **Understands urgency:** a ticket like "last date is tomorrow" is marked urgent.
+- **Ticket assignment:** assign a ticket to a staff member and a department (IT, Accounts, Exam Cell, Hostel, Maintenance, Academics).
+- **Status tracking:** move tickets through Open, In progress and Resolved.
+- **Comments:** a timeline of updates on every ticket.
+- **Filter by status:** quickly see what is open or in progress.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Tech stack
 
-## Expanding the ESLint configuration
+| Layer | Technology |
+|-------|-----------|
+| Frontend | React, TypeScript, Vite |
+| Backend | Cloudflare Workers |
+| Database | Cloudflare D1 (SQLite) |
+| AI | Cloudflare Workers AI (Llama 3.3 70B) |
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+## API
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `POST` | `/api/tickets` | Create a ticket (AI classifies it) |
+| `GET` | `/api/tickets` | List all tickets |
+| `PATCH` | `/api/tickets/:id` | Update status, assignee or department |
+| `GET` | `/api/tickets/:id/comments` | List comments on a ticket |
+| `POST` | `/api/tickets/:id/comments` | Add a comment |
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+## Run locally
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```bash
+git clone https://github.com/prathameshsawant6636/campusfix-ai.git
+cd campusfix-ai
+npm install
+npx wrangler login
+npx wrangler d1 migrations apply campusfix-db --local
+npm run dev
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+Open http://localhost:5173
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+## Deploy
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```bash
+npx wrangler d1 migrations apply campusfix-db --remote
+npm run deploy
 ```
+
+## Roadmap
+
+- [ ] Image upload for tickets (Cloudflare R2)
+- [ ] Duplicate ticket detection with embeddings
+- [ ] Student and admin login with roles
+- [ ] Email notifications on status change
+- [ ] Admin dashboard with charts
+
+## Author
+
+**Prathamesh Sawant** · [GitHub](https://github.com/prathameshsawant6636)

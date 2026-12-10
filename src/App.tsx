@@ -1,45 +1,15 @@
-import { useEffect, useState } from "react";
-
-type Ticket = {
-  id: string;
-  title: string;
-  description: string;
-  status: string;
-  priority: string | null;
-  category: string | null;
-  assigned_to?: string | null;
-  department?: string | null;
-};
-
-type Comment = {
-  id: string;
-  author: string;
-  message: string;
-  created_at: string;
-};
-
+import { useEffect, useState, type CSSProperties } from "react";
+type Ticket = { id: string; title: string; description: string; status: string; priority: string | null; category: string | null; assigned_to?: string | null; department?: string | null; image_url?: string | null; };
+type Comment = { id: string; author: string; message: string; created_at: string; };
 const STATUSES = ["open", "in_progress", "resolved"];
-const STATUS_LABELS: Record<string, string> = {
-  open: "Open",
-  in_progress: "In progress",
-  resolved: "Resolved",
-};
+const STATUS_LABELS: Record<string, string> = { open: "Open", in_progress: "In progress", resolved: "Resolved" };
 const DEPARTMENTS = ["IT", "Accounts", "Exam Cell", "Hostel", "Maintenance", "Academics"];
-
-const box: React.CSSProperties = {
-  border: "1px solid #555",
-  borderRadius: 8,
-  padding: 16,
-  marginBottom: 12,
-};
-const input: React.CSSProperties = {
-  width: "100%",
-  padding: 8,
-  marginBottom: 8,
-  boxSizing: "border-box",
-};
-
-function TicketCard({ ticket, onChanged }: { ticket: Ticket; onChanged: () => void }) {
+const PRESETS = [{ title: "Campus Wi-Fi dropping in Lab 2", desc: "Wi-Fi disconnects every 3 minutes during practical session in Lab 2." }, { title: "Exam form deadline tomorrow", desc: "Portal shows payment pending even after UPI transfer; last date is tomorrow." }, { title: "Hostel water cooler not cooling", desc: "Water dispenser on 2nd floor hostel block is dispensing warm water." }];
+const CSS = "@keyframes pulseDot{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.45);opacity:.45}}@keyframes floatGlow{0%,100%{transform:translate3d(0,0,0)}50%{transform:translate3d(18px,-14px,0)}}@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}.cf-card{transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease;animation:fadeUp .35s ease both}.cf-card:hover{transform:translateY(-3px);border-color:#60a5fa !important;box-shadow:0 12px 30px rgba(37,99,235,.18)}.cf-btn{transition:transform .14s ease,filter .18s ease,background .18s ease;cursor:pointer}.cf-btn:hover:not(:disabled){transform:translateY(-1px);filter:brightness(1.1)}.cf-btn:active:not(:disabled){transform:scale(.98)}.cf-bar{transition:width .55s cubic-bezier(.22,1,.36,1)}";
+const inp: CSSProperties = { width: "100%", padding: "10px 12px", marginBottom: 10, boxSizing: "border-box", borderRadius: 10, border: "1px solid #2d3748", background: "#111622", color: "#f8fafc", outline: "none" };
+function useCountUp(target: number): number { const [val, setVal] = useState(target); useEffect(() => { const start = val; if (start === target) return; let raf = 0; const t0 = performance.now(); const tick = (now: number) => { const p = Math.min(1, (now - t0) / 380); const eased = 1 - Math.pow(1 - p, 3); setVal(Math.round(start + (target - start) * eased)); if (p < 1) raf = requestAnimationFrame(tick); }; raf = requestAnimationFrame(tick); return () => cancelAnimationFrame(raf); }, [target]); return val; }
+function StatTile({ label, value, accent, onClick }: { label: string; value: number; accent: string; onClick?: () => void }) { const n = useCountUp(value); return (<button type="button" onClick={onClick} className="cf-btn" style={{ flex: "1 1 115px", textAlign: "left", padding: 14, borderRadius: 12, border: "1px solid #253047", background: "rgba(17,22,34,.85)", color: "#f8fafc" }}><div style={{ fontSize: 24, fontWeight: 700, color: accent, fontVariantNumeric: "tabular-nums" }}>{n}</div><div style={{ fontSize: 12, color: "#94a3b8", marginTop: 2 }}>{label}</div></button>); }
+function TicketCard({ ticket, idx, onChanged }: { ticket: Ticket; idx: number; onChanged: () => void }) {
   const [assignee, setAssignee] = useState(ticket.assigned_to ?? "");
   const [department, setDepartment] = useState(ticket.department ?? "");
   const [showComments, setShowComments] = useState(false);
@@ -47,273 +17,33 @@ function TicketCard({ ticket, onChanged }: { ticket: Ticket; onChanged: () => vo
   const [author, setAuthor] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
-
-  async function update(patch: Partial<Ticket>) {
-    setError("");
-    const res = await fetch(`/api/tickets/${ticket.id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(patch),
-    });
-    if (!res.ok) {
-      const data = (await res.json().catch(() => ({}))) as { error?: string };
-      setError(data.error ?? "Update failed");
-      return;
-    }
-    onChanged();
-  }
-
-  async function loadComments() {
-    const res = await fetch(`/api/tickets/${ticket.id}/comments`);
-    if (res.ok) setComments((await res.json()) as Comment[]);
-  }
-
-  async function addComment() {
-    if (!author.trim() || !message.trim()) {
-      setError("Name and comment are both required");
-      return;
-    }
-    setError("");
-    const res = await fetch(`/api/tickets/${ticket.id}/comments`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ author, message }),
-    });
-    if (!res.ok) {
-      setError("Comment could not be saved");
-      return;
-    }
-    setMessage("");
-    loadComments();
-  }
-
-  function toggleComments() {
-    if (!showComments) loadComments();
-    setShowComments(!showComments);
-  }
-
-  return (
-    <div style={box}>
-      <h3 style={{ margin: "0 0 4px" }}>{ticket.title}</h3>
-      <p style={{ margin: "0 0 8px" }}>{ticket.description}</p>
-      <p style={{ margin: "0 0 12px", opacity: 0.8 }}>
-        Priority: {ticket.priority ?? "-"} | Category: {ticket.category ?? "-"}
-        {ticket.assigned_to ? ` | Assigned to: ${ticket.assigned_to}` : ""}
-        {ticket.department ? ` (${ticket.department})` : ""}
-      </p>
-
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-        <label>
-          Status{" "}
-          <select value={ticket.status} onChange={(e) => update({ status: e.target.value })}>
-            {STATUSES.map((s) => (
-              <option key={s} value={s}>
-                {STATUS_LABELS[s]}
-              </option>
-            ))}
-          </select>
-        </label>
-        <input
-          placeholder="Assign to (name)"
-          value={assignee}
-          onChange={(e) => setAssignee(e.target.value)}
-        />
-        <select value={department} onChange={(e) => setDepartment(e.target.value)}>
-          <option value="">Department</option>
-          {DEPARTMENTS.map((d) => (
-            <option key={d} value={d}>
-              {d}
-            </option>
-          ))}
-        </select>
-        <button onClick={() => update({ assigned_to: assignee, department })}>Assign</button>
-        <button onClick={toggleComments}>
-          {showComments ? "Hide comments" : "Comments"}
-        </button>
-      </div>
-
-      {error && <p style={{ color: "#f77" }}>{error}</p>}
-
-      {showComments && (
-        <div style={{ marginTop: 12, paddingLeft: 12, borderLeft: "2px solid #666" }}>
-          {comments.length === 0 && (
-            <p style={{ opacity: 0.7 }}>No comments yet. Add the first update below.</p>
-          )}
-          {comments.map((c) => (
-            <p key={c.id} style={{ margin: "0 0 8px" }}>
-              <strong>{c.author}</strong>{" "}
-              <span style={{ opacity: 0.6, fontSize: 12 }}>{c.created_at}</span>
-              <br />
-              {c.message}
-            </p>
-          ))}
-          <input style={input} placeholder="Your name" value={author} onChange={(e) => setAuthor(e.target.value)} />
-          <input style={input} placeholder="Write a comment" value={message} onChange={(e) => setMessage(e.target.value)} />
-          <button onClick={addComment}>Add comment</button>
-        </div>
-      )}
-    </div>
-  );
+  const [busy, setBusy] = useState(false);
+  async function update(patch: Partial<Ticket>) { setError(""); setBusy(true); try { const res = await fetch("/api/tickets/" + ticket.id, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(patch) }); if (!res.ok) { const d = (await res.json().catch(() => ({}))) as { error?: string }; setError(d.error ?? "Update failed"); return; } onChanged(); } finally { setBusy(false); } }
+  async function loadComments() { const res = await fetch("/api/tickets/" + ticket.id + "/comments"); if (res.ok) setComments((await res.json()) as Comment[]); }
+  async function addComment() { if (!author.trim() || !message.trim()) { setError("Name and comment are required"); return; } setError(""); const res = await fetch("/api/tickets/" + ticket.id + "/comments", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ author, message }) }); if (!res.ok) { setError("Comment failed"); return; } setMessage(""); loadComments(); }
+  function toggleComments() { if (!showComments) loadComments(); setShowComments(!showComments); }
+  const pri = (ticket.priority ?? "medium").toLowerCase();
+  const priColor = pri === "urgent" ? "#f87171" : pri === "high" ? "#fb923c" : pri === "low" ? "#34d399" : "#60a5fa";
+  return (<div className="cf-card" style={{ animationDelay: Math.min(idx, 6) * 45 + "ms", border: "1px solid #253047", borderRadius: 14, padding: 16, marginBottom: 12, background: "linear-gradient(145deg,rgba(20,27,42,.95),rgba(13,18,29,.95))" }}><div style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "flex-start", flexWrap: "wrap" }}><h3 style={{ margin: "0 0 6px", fontSize: 17 }}>{ticket.title}</h3><span style={{ fontSize: 12, padding: "3px 10px", borderRadius: 999, border: "1px solid " + priColor, color: priColor, fontWeight: 600 }}>{ticket.priority ?? "normal"} · {ticket.category ?? "general"}</span></div><p style={{ margin: "0 0 10px", color: "#cbd5e1", lineHeight: 1.5 }}>{ticket.description}</p>{ticket.image_url && <img src={ticket.image_url} alt={ticket.title} style={{ maxWidth: "100%", maxHeight: 240, borderRadius: 10, marginBottom: 12, display: "block", border: "1px solid #2d3748" }} />}{(ticket.assigned_to || ticket.department) && <p style={{ margin: "0 0 12px", fontSize: 13, color: "#93c5fd" }}>Assigned: {ticket.assigned_to || "Unassigned"}{ticket.department ? " (" + ticket.department + ")" : ""}</p>}<div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}><label style={{ fontSize: 13, color: "#94a3b8" }}>Status <select disabled={busy} value={ticket.status} onChange={(e) => update({ status: e.target.value })} style={{ marginLeft: 4, padding: "6px 8px", borderRadius: 8, background: "#111622", color: "#f8fafc", border: "1px solid #2d3748" }}>{STATUSES.map((s) => <option key={s} value={s}>{STATUS_LABELS[s]}</option>)}</select></label><input placeholder="Assign name" value={assignee} onChange={(e) => setAssignee(e.target.value)} style={{ padding: "6px 10px", borderRadius: 8, background: "#111622", color: "#f8fafc", border: "1px solid #2d3748" }} /><select value={department} onChange={(e) => setDepartment(e.target.value)} style={{ padding: "6px 8px", borderRadius: 8, background: "#111622", color: "#f8fafc", border: "1px solid #2d3748" }}><option value="">Department</option>{DEPARTMENTS.map((d) => <option key={d} value={d}>{d}</option>)}</select><button type="button" disabled={busy} className="cf-btn" onClick={() => update({ assigned_to: assignee, department })} style={{ padding: "6px 12px", borderRadius: 8, border: "1px solid #3b82f6", background: "#1d4ed8", color: "#fff", fontWeight: 600 }}>Assign</button><button type="button" className="cf-btn" onClick={toggleComments} style={{ padding: "6px 12px", borderRadius: 8, border: "1px solid #334155", background: "#1e293b", color: "#e2e8f0" }}>{showComments ? "Hide comments" : "Comments"}</button></div>{error && <p style={{ color: "#f87171", marginTop: 8 }}>{error}</p>}{showComments && (<div style={{ marginTop: 12, paddingLeft: 12, borderLeft: "2px solid #3b82f6" }}>{comments.length === 0 && <p style={{ color: "#94a3b8", fontSize: 13 }}>No comments yet.</p>}{comments.map((x) => <p key={x.id} style={{ margin: "0 0 8px", fontSize: 14 }}><strong>{x.author}</strong> <span style={{ color: "#64748b", fontSize: 12 }}>{x.created_at}</span><br />{x.message}</p>)}<input style={inp} placeholder="Your name" value={author} onChange={(e) => setAuthor(e.target.value)} /><input style={inp} placeholder="Write a comment" value={message} onChange={(e) => setMessage(e.target.value)} /><button type="button" className="cf-btn" onClick={addComment} style={{ padding: "7px 14px", borderRadius: 8, border: "none", background: "#2563eb", color: "#fff", fontWeight: 600 }}>Add comment</button></div>)}</div>);
 }
-
-function Bars({ title, rows, total }: { title: string; rows: [string, number][]; total: number }) {
-  return (
-    <div style={{ flex: 1, minWidth: 220 }}>
-      <h3 style={{ marginBottom: 8 }}>{title}</h3>
-      {rows.map(([name, n]) => (
-        <div key={name} style={{ marginBottom: 6 }}>
-          <div style={{ fontSize: 14 }}>
-            {name} ({n})
-          </div>
-          <div style={{ background: "#333", borderRadius: 4, height: 10 }}>
-            <div
-              style={{
-                width: `${(n / total) * 100}%`,
-                background: "#4f8cff",
-                height: 10,
-                borderRadius: 4,
-              }}
-            />
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function Stats({ tickets }: { tickets: Ticket[] }) {
-  if (tickets.length === 0) return null;
-
-  const count = (key: "status" | "category" | "priority") => {
-    const map: Record<string, number> = {};
-    tickets.forEach((t) => {
-      const k = t[key] || "none";
-      map[k] = (map[k] ?? 0) + 1;
-    });
-    return Object.entries(map).sort((a, b) => b[1] - a[1]);
-  };
-
-  const byStatus = Object.fromEntries(count("status"));
-  const urgent = tickets.filter((t) => t.priority === "urgent").length;
-  const cards = [
-    { label: "Total", value: tickets.length },
-    { label: "Open", value: byStatus.open ?? 0 },
-    { label: "In progress", value: byStatus.in_progress ?? 0 },
-    { label: "Resolved", value: byStatus.resolved ?? 0 },
-    { label: "Urgent", value: urgent },
-  ];
-
-  return (
-    <div style={{ ...box, marginTop: 24 }}>
-      <h2 style={{ marginTop: 0 }}>Dashboard</h2>
-      <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginBottom: 16 }}>
-        {cards.map((c) => (
-          <div
-            key={c.label}
-            style={{ border: "1px solid #555", borderRadius: 8, padding: "8px 16px", minWidth: 90 }}
-          >
-            <div style={{ fontSize: 28, fontWeight: 700 }}>{c.value}</div>
-            <div style={{ opacity: 0.7, fontSize: 14 }}>{c.label}</div>
-          </div>
-        ))}
-      </div>
-      <div style={{ display: "flex", gap: 24, flexWrap: "wrap" }}>
-        <Bars title="By category" rows={count("category")} total={tickets.length} />
-        <Bars title="By priority" rows={count("priority")} total={tickets.length} />
-      </div>
-    </div>
-  );
-}
-
 export default function App() {
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [notice, setNotice] = useState("");
   const [filter, setFilter] = useState("all");
+  const [catFilter, setCatFilter] = useState("all");
   const [loading, setLoading] = useState(false);
-
-  async function loadTickets() {
-    const res = await fetch("/api/tickets");
-    const data = (await res.json()) as Ticket[] | { tickets: Ticket[] };
-    setTickets(Array.isArray(data) ? data : data.tickets ?? []);
-  }
-
-  useEffect(() => {
-    loadTickets();
-  }, []);
-
-  async function createTicket() {
-    if (!title.trim() || !description.trim()) {
-      setNotice("Title and description are both required");
-      return;
-    }
-    setLoading(true);
-    setNotice("Submitting and classifying with AI...");
-    try {
-      const res = await fetch("/api/tickets", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title, description }),
-      });
-      if (!res.ok) {
-        setNotice("Ticket could not be created. Check the dev server window for errors.");
-        return;
-      }
-      setTitle("");
-      setDescription("");
-      setNotice("Ticket created successfully!");
-      loadTickets();
-    } catch {
-      setNotice("Network error. Please try again.");
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  const shown = filter === "all" ? tickets : tickets.filter((t) => t.status === filter);
-
-  return (
-    <div style={{ maxWidth: 800, margin: "0 auto", padding: 24, textAlign: "left" }}>
-      <h1>CampusFix AI</h1>
-      <p>AI-powered student support and issue resolution platform</p>
-
-      <h2>New ticket</h2>
-      <input
-        style={input}
-        placeholder="Title (e.g. Wi-Fi not working)"
-        value={title}
-        onChange={(e) => setTitle(e.target.value)}
-      />
-      <textarea
-        style={{ ...input, minHeight: 100 }}
-        placeholder="Describe your problem..."
-        value={description}
-        onChange={(e) => setDescription(e.target.value)}
-      />
-      <button onClick={createTicket} disabled={loading}>
-        {loading ? "Submitting..." : "Submit"}
-      </button>
-      {notice && <p>{notice}</p>}
-
-      <Stats tickets={tickets} />
-
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 24 }}>
-        <h2>All tickets ({shown.length})</h2>
-        <select value={filter} onChange={(e) => setFilter(e.target.value)}>
-          <option value="all">All statuses</option>
-          {STATUSES.map((s) => (
-            <option key={s} value={s}>
-              {STATUS_LABELS[s]}
-            </option>
-          ))}
-        </select>
-      </div>
-
-      {shown.length === 0 && <p style={{ opacity: 0.7 }}>No tickets here yet. Create one above.</p>}
-      {shown.map((t) => (
-        <TicketCard key={t.id} ticket={t} onChanged={loadTickets} />
-      ))}
-    </div>
-  );
+  const [fetching, setFetching] = useState(true);
+  async function loadTickets() { setFetching(true); try { const r = await fetch("/api/tickets"); const d = (await r.json()) as Ticket[] | { tickets: Ticket[] }; setTickets(Array.isArray(d) ? d : d.tickets ?? []); } finally { setFetching(false); } }
+  useEffect(() => { loadTickets(); }, []);
+  async function createTicket() { if (!title.trim() || !description.trim()) { setNotice("Title and description required"); return; } setLoading(true); setNotice("AI classifying and creating ticket..."); try { const r = await fetch("/api/tickets", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title, description }) }); if (!r.ok) { setNotice("Create failed"); return; } setTitle(""); setDescription(""); setNotice("Ticket created and triaged!"); await loadTickets(); } catch { setNotice("Network error"); } finally { setLoading(false); } }
+  const openCount = tickets.filter((t) => t.status === "open").length;
+  const progCount = tickets.filter((t) => t.status === "in_progress").length;
+  const resCount = tickets.filter((t) => t.status === "resolved").length;
+  const urgCount = tickets.filter((t) => (t.priority ?? "").toLowerCase() === "urgent").length;
+  const cats = Object.entries(tickets.reduce<Record<string, number>>((a, t) => { const k = t.category || "general"; a[k] = (a[k] ?? 0) + 1; return a; }, {}));
+  const pris = Object.entries(tickets.reduce<Record<string, number>>((a, t) => { const k = t.priority || "normal"; a[k] = (a[k] ?? 0) + 1; return a; }, {}));
+  const shown = tickets.filter((t) => (filter === "all" || t.status === filter) && (catFilter === "all" || (t.category || "general") === catFilter));
+  return (<div style={{ minHeight: "100vh", background: "radial-gradient(circle at 15% 10%, rgba(59,130,246,.16), transparent 40%), #090d16", color: "#f8fafc", position: "relative", overflowX: "hidden" }}><style>{CSS}</style><div style={{ position: "fixed", top: -80, right: -80, width: 280, height: 280, borderRadius: "50%", background: "radial-gradient(circle, rgba(249,115,22,.16), transparent 70%)", animation: "floatGlow 7s ease-in-out infinite", pointerEvents: "none" }} /><div style={{ maxWidth: 860, margin: "0 auto", padding: "28px 20px 64px", position: "relative" }}><div style={{ display: "inline-flex", alignItems: "center", gap: 8, padding: "4px 12px", borderRadius: 999, background: "rgba(37,99,235,.15)", border: "1px solid rgba(96,165,250,.35)", fontSize: 12, color: "#93c5fd", marginBottom: 10 }}><span style={{ width: 8, height: 8, borderRadius: "50%", background: "#34d399", animation: "pulseDot 1.8s infinite" }} /> Edge AI Triage Active</div><h1 style={{ margin: "0 0 6px", fontSize: 34, letterSpacing: "-.02em", background: "linear-gradient(90deg,#ffffff,#93c5fd)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>CampusFix AI</h1><p style={{ margin: "0 0 22px", color: "#94a3b8" }}>AI-powered student support and issue resolution platform</p><div className="cf-card" style={{ border: "1px solid #253047", borderRadius: 16, padding: 18, background: "rgba(15,21,34,.9)", marginBottom: 20 }}><div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 10 }}><h2 style={{ margin: 0, fontSize: 18 }}>New ticket</h2><div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>{PRESETS.map((p, i) => <button key={i} type="button" className="cf-btn" onClick={() => { setTitle(p.title); setDescription(p.desc); setNotice(""); }} style={{ fontSize: 11, padding: "4px 9px", borderRadius: 999, border: "1px solid #334155", background: "#162033", color: "#cbd5e1" }}>+ Preset {i + 1}</button>)}</div></div><input style={inp} placeholder="Title (e.g. Wi-Fi not working)" value={title} onChange={(e) => setTitle(e.target.value)} /><textarea style={{ ...inp, minHeight: 96 }} placeholder="Describe your problem..." value={description} onChange={(e) => setDescription(e.target.value)} /><div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}><button type="button" className="cf-btn" onClick={createTicket} disabled={loading} style={{ padding: "9px 18px", borderRadius: 10, border: "none", background: "linear-gradient(135deg,#2563eb,#3b82f6)", color: "#fff", fontWeight: 600 }}>{loading ? "Submitting..." : "Submit"}</button>{notice && <span style={{ fontSize: 13, color: "#93c5fd" }}>{notice}</span>}</div></div><div className="cf-card" style={{ border: "1px solid #253047", borderRadius: 16, padding: 18, background: "rgba(15,21,34,.9)", marginBottom: 24 }}><div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}><h2 style={{ margin: 0, fontSize: 18 }}>Dashboard</h2>{catFilter !== "all" && <button type="button" className="cf-btn" onClick={() => setCatFilter("all")} style={{ fontSize: 12, padding: "4px 10px", borderRadius: 8, border: "1px solid #3b82f6", background: "transparent", color: "#93c5fd" }}>Clear category: {catFilter}</button>}</div><div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 18 }}><StatTile label="Total" value={tickets.length} accent="#f8fafc" onClick={() => setFilter("all")} /><StatTile label="Open" value={openCount} accent="#60a5fa" onClick={() => setFilter("open")} /><StatTile label="In progress" value={progCount} accent="#fbbf24" onClick={() => setFilter("in_progress")} /><StatTile label="Resolved" value={resCount} accent="#34d399" onClick={() => setFilter("resolved")} /><StatTile label="Urgent" value={urgCount} accent="#f87171" /></div><div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(240px,1fr))", gap: 18 }}><div><div style={{ fontSize: 14, fontWeight: 600, marginBottom: 8, color: "#e2e8f0" }}>By category</div>{cats.map(([k, v]) => <button key={k} type="button" onClick={() => setCatFilter(catFilter === k ? "all" : k)} style={{ width: "100%", textAlign: "left", background: "none", border: "none", padding: "4px 0", cursor: "pointer", color: "#cbd5e1" }}><div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, marginBottom: 4 }}><span>{k}{catFilter === k ? " (active)" : ""}</span><span>({v})</span></div><div style={{ height: 7, borderRadius: 999, background: "#1e293b", overflow: "hidden" }}><div className="cf-bar" style={{ height: "100%", width: Math.max(12, Math.round((v / Math.max(1, tickets.length)) * 100)) + "%", background: "linear-gradient(90deg,#2563eb,#60a5fa)" }} /></div></button>)}</div><div><div style={{ fontSize: 14, fontWeight: 600, marginBottom: 8, color: "#e2e8f0" }}>By priority</div>{pris.map(([k, v]) => <div key={k} style={{ padding: "4px 0", color: "#cbd5e1" }}><div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, marginBottom: 4 }}><span>{k}</span><span>({v})</span></div><div style={{ height: 7, borderRadius: 999, background: "#1e293b", overflow: "hidden" }}><div className="cf-bar" style={{ height: "100%", width: Math.max(12, Math.round((v / Math.max(1, tickets.length)) * 100)) + "%", background: "linear-gradient(90deg,#3b82f6,#38bdf8)" }} /></div></div>)}</div></div></div><div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14, gap: 10, flexWrap: "wrap" }}><h2 style={{ margin: 0, fontSize: 20 }}>All tickets ({shown.length})</h2><select value={filter} onChange={(e) => setFilter(e.target.value)} style={{ padding: "7px 12px", borderRadius: 10, background: "#111622", color: "#f8fafc", border: "1px solid #2d3748" }}><option value="all">All statuses</option>{STATUSES.map((s) => <option key={s} value={s}>{STATUS_LABELS[s]}</option>)}</select></div>{fetching && tickets.length === 0 && <p style={{ color: "#94a3b8" }}>Loading tickets...</p>}{!fetching && shown.length === 0 && <p style={{ color: "#94a3b8" }}>No matching tickets found.</p>}{shown.map((t, i) => <TicketCard key={t.id} ticket={t} idx={i} onChanged={loadTickets} />)}</div></div>);
 }

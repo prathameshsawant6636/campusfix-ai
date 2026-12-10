@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 220" width="920" height="220">
+  <style>
+.box{fill:#161b22;stroke:#58a6ff;stroke-width:2;rx:10}
+.txt{fill:#e6edf3;font-family:Arial,sans-serif;font-size:14px;font-weight:bold}
+.sub{fill:#8b949e;font-family:Arial,sans-serif;font-size:11px}
+.line{stroke:#58a6ff;stroke-width:2.5;fill:none;stroke-dasharray:8 6;animation:dash 1.2s linear infinite}
+@keyframes dash{to{stroke-dashoffset:-28}}
+  </style>
+  <rect x="20" y="65" width="175" height="80" class="box"/>
+  <text x="107" y="100" text-anchor="middle" class="txt">1. Student UI</text>
+  <text x="107" y="120" text-anchor="middle" class="sub">React + Image Compress</text>
+  <path d="M 195 105 L 265 105" class="line"/>
+  <rect x="265" y="65" width="175" height="80" class="box"/>
+  <text x="352" y="100" text-anchor="middle" class="txt">2. Worker API</text>
+  <text x="352" y="120" text-anchor="middle" class="sub">Cloudflare Worker</text>
+  <path d="M 440 105 L 510 105" class="line"/>
+  <rect x="510" y="25" width="170" height="65" class="box"/>
+  <text x="595" y="53" text-anchor="middle" class="txt">3. AI Triage</text>
+  <text x="595" y="71" text-anchor="middle" class="sub">Category &amp; Priority</text>
+  <rect x="510" y="120" width="170" height="65" class="box"/>
+  <text x="595" y="148" text-anchor="middle" class="txt">4. D1 Database</text>
+  <text x="595" y="166" text-anchor="middle" class="sub">Tickets &amp; Comments</text>
+  <path d="M 680 152 L 725 152 L 725 105 L 745 105" class="line"/>
+  <rect x="745" y="65" width="150" height="80" class="box"/>
+  <text x="820" y="100" text-anchor="middle" class="txt">5. Resolve</text>
+  <text x="820" y="120" text-anchor="middle" class="sub">Status &amp; Updates</text>
+</svg>

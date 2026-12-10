@@ -4,96 +4,245 @@ type Ticket = {
   id: string;
   title: string;
   description: string;
-  category: string | null;
-  priority: string;
   status: string;
+  priority: string | null;
+  category: string | null;
+  assigned_to?: string | null;
+  department?: string | null;
+};
+
+type Comment = {
+  id: string;
+  author: string;
+  message: string;
   created_at: string;
 };
 
-function App() {
+const STATUSES = ["open", "in_progress", "resolved"];
+const STATUS_LABELS: Record<string, string> = {
+  open: "Open",
+  in_progress: "In progress",
+  resolved: "Resolved",
+};
+const DEPARTMENTS = ["IT", "Accounts", "Exam Cell", "Hostel", "Maintenance", "Academics"];
+
+const box: React.CSSProperties = {
+  border: "1px solid #555",
+  borderRadius: 8,
+  padding: 16,
+  marginBottom: 12,
+};
+const input: React.CSSProperties = {
+  width: "100%",
+  padding: 8,
+  marginBottom: 8,
+  boxSizing: "border-box",
+};
+
+function TicketCard({ ticket, onChanged }: { ticket: Ticket; onChanged: () => void }) {
+  const [assignee, setAssignee] = useState(ticket.assigned_to ?? "");
+  const [department, setDepartment] = useState(ticket.department ?? "");
+  const [showComments, setShowComments] = useState(false);
+  const [comments, setComments] = useState<Comment[]>([]);
+  const [author, setAuthor] = useState("");
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+
+  async function update(patch: Partial<Ticket>) {
+    setError("");
+    const res = await fetch(`/api/tickets/${ticket.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(patch),
+    });
+    if (!res.ok) {
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      setError(data.error ?? "Update failed");
+      return;
+    }
+    onChanged();
+  }
+
+  async function loadComments() {
+    const res = await fetch(`/api/tickets/${ticket.id}/comments`);
+    if (res.ok) setComments((await res.json()) as Comment[]);
+  }
+
+  async function addComment() {
+    if (!author.trim() || !message.trim()) {
+      setError("Name and comment are both required");
+      return;
+    }
+    setError("");
+    const res = await fetch(`/api/tickets/${ticket.id}/comments`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ author, message }),
+    });
+    if (!res.ok) {
+      setError("Comment could not be saved");
+      return;
+    }
+    setMessage("");
+    loadComments();
+  }
+
+  function toggleComments() {
+    if (!showComments) loadComments();
+    setShowComments(!showComments);
+  }
+
+  return (
+    <div style={box}>
+      <h3 style={{ margin: "0 0 4px" }}>{ticket.title}</h3>
+      <p style={{ margin: "0 0 8px" }}>{ticket.description}</p>
+      <p style={{ margin: "0 0 12px", opacity: 0.8 }}>
+        Priority: {ticket.priority ?? "-"} | Category: {ticket.category ?? "-"}
+        {ticket.assigned_to ? ` | Assigned to: ${ticket.assigned_to}` : ""}
+        {ticket.department ? ` (${ticket.department})` : ""}
+      </p>
+
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+        <label>
+          Status{" "}
+          <select value={ticket.status} onChange={(e) => update({ status: e.target.value })}>
+            {STATUSES.map((s) => (
+              <option key={s} value={s}>
+                {STATUS_LABELS[s]}
+              </option>
+            ))}
+          </select>
+        </label>
+        <input
+          placeholder="Assign to (name)"
+          value={assignee}
+          onChange={(e) => setAssignee(e.target.value)}
+        />
+        <select value={department} onChange={(e) => setDepartment(e.target.value)}>
+          <option value="">Department</option>
+          {DEPARTMENTS.map((d) => (
+            <option key={d} value={d}>
+              {d}
+            </option>
+          ))}
+        </select>
+        <button onClick={() => update({ assigned_to: assignee, department })}>Assign</button>
+        <button onClick={toggleComments}>
+          {showComments ? "Hide comments" : "Comments"}
+        </button>
+      </div>
+
+      {error && <p style={{ color: "#f77" }}>{error}</p>}
+
+      {showComments && (
+        <div style={{ marginTop: 12, paddingLeft: 12, borderLeft: "2px solid #666" }}>
+          {comments.length === 0 && (
+            <p style={{ opacity: 0.7 }}>No comments yet. Add the first update below.</p>
+          )}
+          {comments.map((c) => (
+            <p key={c.id} style={{ margin: "0 0 8px" }}>
+              <strong>{c.author}</strong>{" "}
+              <span style={{ opacity: 0.6, fontSize: 12 }}>{c.created_at}</span>
+              <br />
+              {c.message}
+            </p>
+          ))}
+          <input style={input} placeholder="Your name" value={author} onChange={(e) => setAuthor(e.target.value)} />
+          <input style={input} placeholder="Write a comment" value={message} onChange={(e) => setMessage(e.target.value)} />
+          <button onClick={addComment}>Add comment</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default function App() {
+  const [tickets, setTickets] = useState<Ticket[]>([]);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [tickets, setTickets] = useState<Ticket[]>([]);
-  const [message, setMessage] = useState("");
+  const [notice, setNotice] = useState("");
+  const [filter, setFilter] = useState("all");
   const [loading, setLoading] = useState(false);
 
   async function loadTickets() {
     const res = await fetch("/api/tickets");
-    const data = await res.json();
-    setTickets(data);
+    const data = (await res.json()) as Ticket[] | { tickets: Ticket[] };
+    setTickets(Array.isArray(data) ? data : data.tickets ?? []);
   }
 
   useEffect(() => {
     loadTickets();
   }, []);
 
-  async function handleSubmit() {
-    if (!title || !description) {
-      setMessage("Please fill in both title and description.");
+  async function createTicket() {
+    if (!title.trim() || !description.trim()) {
+      setNotice("Title and description are both required");
       return;
     }
     setLoading(true);
-    setMessage("Submitting and classifying with AI...");
+    setNotice("Submitting and classifying with AI...");
     try {
       const res = await fetch("/api/tickets", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ title, description }),
       });
-      if (res.ok) {
-        setTitle("");
-        setDescription("");
-        setMessage("Ticket created successfully!");
-        loadTickets();
-      } else {
-        setMessage("Something went wrong. Please try again.");
+      if (!res.ok) {
+        setNotice("Ticket could not be created. Check the dev server window for errors.");
+        return;
       }
+      setTitle("");
+      setDescription("");
+      setNotice("Ticket created successfully!");
+      loadTickets();
     } catch {
-      setMessage("Network error. Please try again.");
+      setNotice("Network error. Please try again.");
     } finally {
       setLoading(false);
     }
   }
 
+  const shown = filter === "all" ? tickets : tickets.filter((t) => t.status === filter);
+
   return (
-    <div style={{ maxWidth: 600, margin: "40px auto", padding: 16, textAlign: "left" }}>
+    <div style={{ maxWidth: 800, margin: "0 auto", padding: 24, textAlign: "left" }}>
       <h1>CampusFix AI</h1>
       <p>AI-powered student support and issue resolution platform</p>
 
-      <h2>New Ticket</h2>
+      <h2>New ticket</h2>
       <input
+        style={input}
         placeholder="Title (e.g. Wi-Fi not working)"
         value={title}
         onChange={(e) => setTitle(e.target.value)}
-        style={{ width: "100%", padding: 8, marginBottom: 8 }}
       />
       <textarea
+        style={{ ...input, minHeight: 100 }}
         placeholder="Describe your problem..."
         value={description}
         onChange={(e) => setDescription(e.target.value)}
-        rows={4}
-        style={{ width: "100%", padding: 8, marginBottom: 8 }}
       />
-      <button onClick={handleSubmit} disabled={loading}>
+      <button onClick={createTicket} disabled={loading}>
         {loading ? "Submitting..." : "Submit"}
       </button>
-      <p>{message}</p>
+      {notice && <p>{notice}</p>}
 
-      <h2>All Tickets ({tickets.length})</h2>
-      {tickets.map((t) => (
-        <div
-          key={t.id}
-          style={{ border: "1px solid #888", borderRadius: 8, padding: 12, marginBottom: 8 }}
-        >
-          <strong>{t.title}</strong>
-          <p>{t.description}</p>
-          <small>
-            Status: {t.status} | Priority: {t.priority} | Category: {t.category ?? "-"}
-          </small>
-        </div>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 24 }}>
+        <h2>All tickets ({shown.length})</h2>
+        <select value={filter} onChange={(e) => setFilter(e.target.value)}>
+          <option value="all">All statuses</option>
+          {STATUSES.map((s) => (
+            <option key={s} value={s}>
+              {STATUS_LABELS[s]}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      {shown.length === 0 && <p style={{ opacity: 0.7 }}>No tickets here yet. Create one above.</p>}
+      {shown.map((t) => (
+        <TicketCard key={t.id} ticket={t} onChanged={loadTickets} />
       ))}
     </div>
   );
 }
-
-export default App;

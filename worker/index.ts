@@ -98,29 +98,89 @@ export default {
       return Response.json(results);
     }
 
-    // Update ticket status
+    // Comments on a ticket
+    const commentsMatch = url.pathname.match(
+      /^\/api\/tickets\/([^/]+)\/comments$/,
+    );
+    if (commentsMatch && request.method === "GET") {
+      const { results } = await env.DB.prepare(
+        "SELECT * FROM ticket_comments WHERE ticket_id = ? ORDER BY created_at ASC",
+      )
+        .bind(commentsMatch[1])
+        .all();
+      return Response.json(results);
+    }
+    if (commentsMatch && request.method === "POST") {
+      const body = (await request.json()) as {
+        author?: string;
+        message?: string;
+      };
+      if (!body.author || !body.message) {
+        return Response.json(
+          { error: "author and message are required" },
+          { status: 400 },
+        );
+      }
+      const ticket = await env.DB.prepare("SELECT id FROM tickets WHERE id = ?")
+        .bind(commentsMatch[1])
+        .first();
+      if (!ticket) {
+        return Response.json({ error: "Ticket not found" }, { status: 404 });
+      }
+      const commentId = crypto.randomUUID();
+      await env.DB.prepare(
+        "INSERT INTO ticket_comments (id, ticket_id, author, message) VALUES (?, ?, ?, ?)",
+      )
+        .bind(commentId, commentsMatch[1], body.author, body.message)
+        .run();
+      return Response.json({ id: commentId }, { status: 201 });
+    }
+
+    // Update ticket (status, assignment, department)
     const match = url.pathname.match(/^\/api\/tickets\/([^/]+)$/);
     if (match && request.method === "PATCH") {
       const id = match[1];
-      const body = (await request.json()) as { status?: string };
+      const body = (await request.json()) as {
+        status?: string;
+        assigned_to?: string;
+        department?: string;
+      };
 
-      if (!body.status || !STATUSES.includes(body.status)) {
+      if (body.status !== undefined && !STATUSES.includes(body.status)) {
         return Response.json(
           { error: `status must be one of: ${STATUSES.join(", ")}` },
           { status: 400 },
         );
       }
 
+      const sets: string[] = [];
+      const values: unknown[] = [];
+      if (body.status !== undefined) {
+        sets.push("status = ?");
+        values.push(body.status);
+      }
+      if (body.assigned_to !== undefined) {
+        sets.push("assigned_to = ?");
+        values.push(body.assigned_to);
+      }
+      if (body.department !== undefined) {
+        sets.push("department = ?");
+        values.push(body.department);
+      }
+      if (sets.length === 0) {
+        return Response.json({ error: "Nothing to update" }, { status: 400 });
+      }
+
       const result = await env.DB.prepare(
-        "UPDATE tickets SET status = ? WHERE id = ?",
+        `UPDATE tickets SET ${sets.join(", ")} WHERE id = ?`,
       )
-        .bind(body.status, id)
+        .bind(...values, id)
         .run();
 
       if (result.meta.changes === 0) {
         return Response.json({ error: "Ticket not found" }, { status: 404 });
       }
-      return Response.json({ id, status: body.status });
+      return Response.json({ id, ...body });
     }
 
     return new Response("Not found", { status: 404 });

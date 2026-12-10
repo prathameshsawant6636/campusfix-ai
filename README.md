@@ -66,3 +66,15 @@ npm run deploy
 ## Author
 
 **Prathamesh Sawant** · [GitHub](https://github.com/prathameshsawant6636)
+## Architecture & Tech Stack
+
+* **Frontend**: React + TypeScript + Vite (client-side image compression before upload)
+* **Backend & AI**: Cloudflare Workers + Workers AI (Llama 3.3 70B for category & priority triage)
+* **Database**: Cloudflare D1 (tickets, assignments, comments, and ticket image data)
+## Local Development
+
+```cmd
+npm install
+npx wrangler d1 migrations apply --local
+npm run dev
+```

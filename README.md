@@ -99,3 +99,6 @@ npm run dev
 ```
 
 </details>
+## Cloudflare Workflow
+
+![Cloudflare Workflow](docs/cloudflare-flow.svg)

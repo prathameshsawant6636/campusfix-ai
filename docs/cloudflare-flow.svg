@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 240" width="960" height="240">
+  <style>
+.box{fill:#161b22;stroke:#f6821f;stroke-width:2;rx:10}
+.txt{fill:#e6edf3;font-family:Arial,sans-serif;font-size:13px;font-weight:bold}
+.sub{fill:#8b949e;font-family:Arial,sans-serif;font-size:11px}
+.line{stroke:#f6821f;stroke-width:2.5;fill:none;stroke-dasharray:8 6;animation:dash 1.2s linear infinite}
+@keyframes dash{to{stroke-dashoffset:-28}}
+  </style>
+  <rect x="20" y="75" width="165" height="80" class="box"/>
+  <text x="102" y="110" text-anchor="middle" class="txt">Client (Vite + React)</text>
+  <text x="102" y="130" text-anchor="middle" class="sub">HTTPS + Image Compress</text>
+  <path d="M 185 115 L 245 115" class="line"/>
+  <rect x="245" y="75" width="170" height="80" class="box"/>
+  <text x="330" y="110" text-anchor="middle" class="txt">Cloudflare Edge</text>
+  <text x="330" y="130" text-anchor="middle" class="sub">Routing &amp; Static Assets</text>
+  <path d="M 415 115 L 475 115" class="line"/>
+  <rect x="475" y="75" width="165" height="80" class="box"/>
+  <text x="557" y="110" text-anchor="middle" class="txt">Cloudflare Worker</text>
+  <text x="557" y="130" text-anchor="middle" class="sub">REST API &amp; Triage</text>
+  <path d="M 640 115 L 690 115 L 690 55 L 725 55" class="line"/>
+  <path d="M 690 115 L 725 115" class="line"/>
+  <path d="M 690 115 L 690 175 L 725 175" class="line"/>
+  <rect x="725" y="20" width="210" height="55" class="box"/>
+  <text x="830" y="44" text-anchor="middle" class="txt">Workers AI (Llama 3.3 70B)</text>
+  <text x="830" y="62" text-anchor="middle" class="sub">Category &amp; Priority</text>
+  <rect x="725" y="88" width="210" height="55" class="box"/>
+  <text x="830" y="112" text-anchor="middle" class="txt">Cloudflare D1</text>
+  <text x="830" y="130" text-anchor="middle" class="sub">Tickets &amp; Comments</text>
+  <rect x="725" y="156" width="210" height="55" class="box"/>
+  <text x="830" y="180" text-anchor="middle" class="txt">Cloudflare R2</text>
+  <text x="830" y="198" text-anchor="middle" class="sub">Object Storage</text>
+</svg>

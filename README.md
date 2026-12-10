@@ -78,3 +78,24 @@ npm install
 npx wrangler d1 migrations apply --local
 npm run dev
 ```
+## Interactive Walkthrough
+
+<details>
+<summary><strong>Click to view AI Triage & Urgency Examples</strong></summary>
+
+* **Urgent deadline ticket** (*"Exam form last date is tomorrow"*) -> Automatically flagged with high/urgent priority for fast routing
+* **Campus facility issue + photo** (*"Lab projector flickering"* + compressed image) -> Categorized cleanly with visual context attached
+* **Department handoff** -> Assigned to the right owner and department (`IT`, `Accounts`, `Exam Cell`, `Hostel`, `Maintenance`, `Academics`) with live comment updates
+
+</details>
+
+<details>
+<summary><strong>Click to view Local Setup & D1 Migration Commands</strong></summary>
+
+```cmd
+npm install
+npx wrangler d1 migrations apply --local
+npm run dev
+```
+
+</details>
